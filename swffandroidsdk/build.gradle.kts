@@ -1,6 +1,3 @@
-import org.jetbrains.dokka.gradle.DokkaTask
-import java.net.URL
-
 plugins {
     `maven-publish`
     signing
@@ -10,6 +7,7 @@ plugins {
     id("pl.allegro.tech.build.axion-release") version "1.18.2"
     jacoco
     id("tech.yanand.maven-central-publish").version("1.3.0")
+    id("maven-publish")
 }
 
 val tagVersion = System.getenv("GITHUB_REF")?.split('/')?.last()
@@ -59,12 +57,19 @@ android {
         jvmTarget = "1.8"
     }
 
-    publishing {
-        singleVariant("release") {
-            withSourcesJar()
-            withJavadocJar()
+    afterEvaluate {
+        publishing {
+            publications {
+                create<MavenPublication>("release") {
+                    from(components["release"])
+                    groupId = "com.github.SnapworkTech"
+                    artifactId = "swff"
+                    version = "1.0.0"
+                }
+            }
         }
     }
+
 }
 
 dependencies {
@@ -118,14 +123,18 @@ val jacocoTestReport by tasks.register<JacocoReport>("jacocoTestReport") {
     }
 
     val fileTreeConfig: (ConfigurableFileTree) -> Unit = {
-        it.exclude("**/R.class", "**/R$*.class", "**/BuildConfig.*", "**/Manifest*.*", "android/**/*.*",
-            "**/data/**", "**/errors/**", "**/events/**")
+        it.exclude(
+            "**/R.class", "**/R$*.class", "**/BuildConfig.*", "**/Manifest*.*", "android/**/*.*",
+            "**/data/**", "**/errors/**", "**/events/**"
+        )
     }
 
     sourceDirectories.setFrom(files("${projectDir}/src/main/java"))
-    classDirectories.setFrom(listOf(
-        fileTree("${buildDir}/tmp/kotlin-classes/debug", fileTreeConfig)
-    ))
+    classDirectories.setFrom(
+        listOf(
+            fileTree("${buildDir}/tmp/kotlin-classes/debug", fileTreeConfig)
+        )
+    )
     executionData.setFrom(fileTree(buildDir) {
         include("jacoco/*.exec")
     })
