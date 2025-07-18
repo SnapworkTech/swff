@@ -16,10 +16,9 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         maven("https://jitpack.io")
-        maven { url = uri("https://jitpack.io") }
     }
 }
 
-rootProject.name = "UnleashAndroid"
+rootProject.name = "SwffAndroid"
 include(":app")
 include(":swffandroidsdk")
