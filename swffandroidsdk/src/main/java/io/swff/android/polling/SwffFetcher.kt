@@ -11,13 +11,6 @@ import io.swff.android.errors.ServerException
 import io.swff.android.events.HeartbeatEvent
 import io.swff.android.http.Throttler
 import io.swff.android.swffScope
-import java.io.Closeable
-import java.io.IOException
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicReference
-import kotlin.coroutines.CoroutineContext
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -36,6 +29,13 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.internal.closeQuietly
+import java.io.Closeable
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 /**
  * Http Client for fetching data from Swff Proxy. By default creates an OkHttpClient with
@@ -51,30 +51,32 @@ open class SwffFetcher(
     companion object {
         private const val TAG = "SwffFetcher"
     }
-    @Volatile private var contextForLastFetch: SwffContext? = null
+
+    @Volatile
+    private var contextForLastFetch: SwffContext? = null
     private val proxyUrl = swffConfig.proxyUrl?.toHttpUrl()
     private val applicationHeaders =
-            swffConfig.getApplicationHeaders(swffConfig.pollingStrategy)
+        swffConfig.getApplicationHeaders(swffConfig.pollingStrategy)
     private val appName = swffConfig.appName
     private var etag: String? = null
     private val featuresReceivedFlow =
-            MutableSharedFlow<SwffState>(
-                    replay = 1,
-                    onBufferOverflow = BufferOverflow.DROP_OLDEST
-            )
+        MutableSharedFlow<SwffState>(
+            replay = 1,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST
+        )
     private val fetcherHeartbeatFlow =
-            MutableSharedFlow<HeartbeatEvent>(
-                    extraBufferCapacity = 5,
-                    onBufferOverflow = BufferOverflow.DROP_OLDEST
-            )
+        MutableSharedFlow<HeartbeatEvent>(
+            extraBufferCapacity = 5,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST
+        )
     private val coroutineContextForContextChange: CoroutineContext = Dispatchers.IO
     private val currentCall = AtomicReference<Call?>(null)
     private val throttler =
-            Throttler(
-                    TimeUnit.MILLISECONDS.toSeconds(swffConfig.pollingStrategy.interval),
-                    longestAcceptableIntervalSeconds = 300,
-                    proxyUrl.toString()
-            )
+        Throttler(
+            TimeUnit.MILLISECONDS.toSeconds(swffConfig.pollingStrategy.interval),
+            longestAcceptableIntervalSeconds = 300,
+            proxyUrl.toString()
+        )
 
     fun getFeaturesReceivedFlow() = featuresReceivedFlow.asSharedFlow()
 
@@ -116,10 +118,10 @@ open class SwffFetcher(
         if (response.isSuccess()) {
 
             val toggles =
-                    response.config!!.toggles.groupBy { it.name }.mapValues { (_, v) -> v.first() }
+                response.config!!.toggles.groupBy { it.name }.mapValues { (_, v) -> v.first() }
             Log.d(
-                    TAG,
-                    "Fetched new state with ${toggles.size} toggles, emitting featuresReceivedFlow"
+                TAG,
+                "Fetched new state with ${toggles.size} toggles, emitting featuresReceivedFlow"
             )
             featuresReceivedFlow.emit(SwffState(ctx, toggles))
             return ToggleResponse(response.status, toggles)
@@ -138,8 +140,8 @@ open class SwffFetcher(
     private suspend fun fetchToggles(ctx: SwffContext): FetchResponse {
         if (proxyUrl == null) {
             return FetchResponse(
-                    Status.FAILED,
-                    error = IllegalStateException("Proxy URL is not set")
+                Status.FAILED,
+                error = IllegalStateException("Proxy URL is not set")
             )
         }
         val contextUrl = buildContextUrl(ctx)
@@ -152,16 +154,16 @@ open class SwffFetcher(
             val inFlightCall = currentCall.get()
             if (!currentCall.compareAndSet(inFlightCall, call)) {
                 return FetchResponse(
-                        Status.FAILED,
-                        error =
-                                IllegalStateException(
-                                        "Failed to set new call while ${inFlightCall?.request()?.url} is in flight"
-                                )
+                    Status.FAILED,
+                    error =
+                        IllegalStateException(
+                            "Failed to set new call while ${inFlightCall?.request()?.url} is in flight"
+                        )
                 )
             } else if (inFlightCall != null && !inFlightCall.isCanceled() && !inFlightCall.isExecuted()) {
                 Log.d(
-                        TAG,
-                        "Cancelling previous ${inFlightCall.request().method} ${inFlightCall.request().url}"
+                    TAG,
+                    "Cancelling previous ${inFlightCall.request().method} ${inFlightCall.request().url}"
                 )
                 inFlightCall.cancel()
             }
@@ -177,21 +179,24 @@ open class SwffFetcher(
                         res.body?.use { b ->
                             try {
                                 val proxyResponse: ProxyResponse =
-                                        proxyResponseAdapter.fromJson(b.string())!!
+                                    proxyResponseAdapter.fromJson(b.string())!!
                                 FetchResponse(Status.SUCCESS, proxyResponse)
                             } catch (e: Exception) {
                                 // If we fail to parse, just keep data
                                 FetchResponse(Status.FAILED, error = e)
                             }
                         }
-                                ?: FetchResponse(Status.FAILED, error = NoBodyException())
+                            ?: FetchResponse(Status.FAILED, error = NoBodyException())
                     }
+
                     res.code == 304 -> {
                         FetchResponse(Status.NOT_MODIFIED)
                     }
+
                     res.code == 401 -> {
                         FetchResponse(Status.FAILED, error = NotAuthorizedException())
                     }
+
                     else -> {
                         FetchResponse(Status.FAILED, error = ServerException(res.code))
                     }
@@ -205,18 +210,18 @@ open class SwffFetcher(
     private suspend fun Call.await(): Response {
         return suspendCancellableCoroutine { continuation ->
             enqueue(
-                    object : Callback {
-                        override fun onResponse(call: Call, response: Response) {
-                            continuation.resume(response)
-                        }
-
-                        override fun onFailure(call: Call, e: IOException) {
-                            // Don't bother with resuming the continuation if it is already
-                            // cancelled.
-                            if (continuation.isCancelled) return
-                            continuation.resumeWithException(e)
-                        }
+                object : Callback {
+                    override fun onResponse(call: Call, response: Response) {
+                        continuation.resume(response)
                     }
+
+                    override fun onFailure(call: Call, e: IOException) {
+                        // Don't bother with resuming the continuation if it is already
+                        // cancelled.
+                        if (continuation.isCancelled) return
+                        continuation.resumeWithException(e)
+                    }
+                }
             )
 
             continuation.invokeOnCancellation {

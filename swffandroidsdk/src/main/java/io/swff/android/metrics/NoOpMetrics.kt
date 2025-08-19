@@ -2,7 +2,7 @@ package io.swff.android.metrics
 
 import io.swff.android.data.Variant
 
-class NoOpMetrics: MetricsHandler {
+class NoOpMetrics : MetricsHandler {
     override fun count(featureName: String, enabled: Boolean): Boolean {
         return enabled
     }

@@ -1,10 +1,10 @@
 package io.swff.android.metrics
 
-import android.util.Log
 import io.swff.android.SwffConfig
 import io.swff.android.data.Parser.metricsBodyAdapter
 import io.swff.android.data.Variant
 import io.swff.android.http.Throttler
+import io.swff.android.logger.Logger
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.Headers.Companion.toHeaders
@@ -22,7 +22,7 @@ class MetricsSender(
     private val config: SwffConfig,
     private val httpClient: OkHttpClient,
     private val applicationHeaders: Map<String, String> = config.getApplicationHeaders(config.metricsStrategy)
-): MetricsHandler {
+) : MetricsHandler {
     companion object {
         private const val TAG: String = "MetricsSender"
     }
@@ -39,11 +39,11 @@ class MetricsSender(
 
     override suspend fun sendMetrics() {
         if (metricsUrl == null) {
-            Log.d(TAG, "No proxy URL configured, skipping metrics reporting")
+            Logger.d(TAG, "No proxy URL configured, skipping metrics reporting")
             return
         }
         if (bucket.isEmpty()) {
-            Log.d(TAG, "No metrics to report")
+            Logger.d(TAG, "No metrics to report")
             return
         }
         if (throttler.performAction()) {
@@ -53,19 +53,25 @@ class MetricsSender(
                 instanceId = config.instanceId,
                 bucket = toReport
             )
-            val request = Request.Builder()
+            val request: Request
+
+            request = Request.Builder()
                 .headers(applicationHeaders.toHeaders())
-                .url(metricsUrl).post(
+                .url(metricsUrl)
+                .post(
                     metricsBodyAdapter.toJson(payload)
                         .toRequestBody("application/json".toMediaType())
-                ).build()
+                )
+                .build()
+
+
             httpClient.newCall(request).enqueue(object : Callback {
                 override fun onFailure(call: Call, e: IOException) {
-                    Log.i(TAG, "Failed to report metrics for interval", e)
+                    Logger.i(TAG, "Failed to report metrics for interval", e)
                 }
 
                 override fun onResponse(call: Call, response: Response) {
-                    Log.d(
+                    Logger.d(
                         TAG,
                         "Received status code ${response.code} from ${request.method} $metricsUrl"
                     )

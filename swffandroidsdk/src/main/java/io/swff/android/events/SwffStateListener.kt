@@ -1,5 +1,5 @@
 package io.swff.android.events
 
-interface SwffStateListener: SwffListener {
+interface SwffStateListener : SwffListener {
     fun onStateChanged()
 }
