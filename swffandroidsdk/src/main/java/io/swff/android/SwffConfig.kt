@@ -30,25 +30,36 @@ data class SwffConfig(
     val httpClient: OkHttpClient? = null,
 ) {
     companion object {
+
+        var debugLevel = LogLevel.INFO.intValue()
+
+        fun setDebugLevel(level: LogLevel) {
+            debugLevel = level.intValue()
+        }
+
         val instanceId: String = UUID.randomUUID().toString()
+
         /**
          * Get a [io.swff.android.SwffConfig.Builder] with default values.
          */
         fun newBuilder(appName: String): Builder = Builder(appName)
     }
+
     val instanceId: String get() = Companion.instanceId
 
     fun getApplicationHeaders(strategy: DataStrategy): Map<String, String> {
         val auth = clientKey ?: ""
-        return strategy.httpCustomHeaders.plus(mapOf(
-            "Authorization" to auth,
-            "Content-Type" to "application/json",
-            "SWFF-APPNAME" to appName,
-            "User-Agent" to appName,
-            "SWFF-INSTANCEID" to instanceId,
-            "SWFF-CONNECTION-ID" to instanceId,
-            "SWFF-SDK" to "swff-client-android:" + BuildConfig.VERSION,
-        ))
+        return strategy.httpCustomHeaders.plus(
+            mapOf(
+                "Authorization" to auth,
+                "Content-Type" to "application/json",
+                "SWFF-APPNAME" to appName,
+                "User-Agent" to appName,
+                "SWFF-INSTANCEID" to instanceId,
+                "SWFF-CONNECTION-ID" to instanceId,
+                "SWFF-SDK" to "swff-client-android:" + BuildConfig.VERSION,
+            )
+        )
     }
 
     /**
@@ -96,6 +107,20 @@ data class SwffConfig(
 
         fun httpClient(httpClient: OkHttpClient) = apply {
             this.httpClient = httpClient
+        }
+    }
+
+
+    enum class LogLevel(private val value: Int) {
+        OFF(-1),
+        INFO(0),
+        DEBUG(1),
+        WARN(2),
+        ERROR(3),
+        VERBOSE(4);
+
+        fun intValue(): Int {
+            return value
         }
     }
 }

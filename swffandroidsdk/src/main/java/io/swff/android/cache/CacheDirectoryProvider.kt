@@ -1,8 +1,8 @@
 package io.swff.android.cache
 
 import android.content.Context
-import android.util.Log
 import io.swff.android.backup.LocalStorageConfig
+import io.swff.android.logger.Logger
 import java.io.File
 
 class CacheDirectoryProvider(
@@ -10,15 +10,15 @@ class CacheDirectoryProvider(
     private val context: Context,
     private val runtime: Runtime = Runtime.getRuntime()
 ) {
-
     companion object {
         private const val TAG = "CacheDirProvider"
     }
+
     fun getCacheDirectory(tempDirName: String, deleteOnShutdown: Boolean = false): File {
         val tempStorageDir: File = config.dir?.let { File(it) } ?: context.cacheDir
         val tempDir = File(tempStorageDir, tempDirName)
         if (!createDirectoryIfNotExists(tempDir)) {
-            Log.w(TAG, "Failed to create directory ${tempDir.absolutePath}")
+            Logger.w(TAG, "Failed to create directory ${tempDir.absolutePath}")
         } else {
             if (deleteOnShutdown) addShutdownHook(tempDir)
         }
@@ -27,14 +27,14 @@ class CacheDirectoryProvider(
 
     private fun createDirectoryIfNotExists(file: File): Boolean {
         if (file.exists()) {
-            Log.d(TAG, "Directory ${file.absolutePath} already exists")
+            Logger.d(TAG, "Directory ${file.absolutePath} already exists")
             return true
         }
         if (file.mkdirs()) {
-            Log.d(TAG, "Created directory ${file.absolutePath}")
+            Logger.d(TAG, "Created directory ${file.absolutePath}")
             return true
         }
-        Log.w(TAG, "Failed to create directory ${file.absolutePath}")
+        Logger.w(TAG, "Failed to create directory ${file.absolutePath}")
         return false
     }
 

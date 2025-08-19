@@ -28,7 +28,7 @@ data class CountBucket(
     val yes: ConcurrentHashMap<String, AtomicInteger> = ConcurrentHashMap(),
     val no: ConcurrentHashMap<String, AtomicInteger> = ConcurrentHashMap(),
     val variants: ConcurrentHashMap<Pair<String, String>, AtomicInteger> = ConcurrentHashMap()
-): SwffMetricsBucket {
+) : SwffMetricsBucket {
 
     override fun count(featureName: String, enabled: Boolean): Boolean {
         (if (enabled) yes else no)
@@ -55,7 +55,8 @@ data class CountBucket(
 
         }
         for ((pair, count) in variants) {
-            bucket.toggles.getOrPut(pair.first) { EvaluationCount(0, 0) }.variants[pair.second] = count.get()
+            bucket.toggles.getOrPut(pair.first) { EvaluationCount(0, 0) }.variants[pair.second] =
+                count.get()
         }
         return bucket
     }

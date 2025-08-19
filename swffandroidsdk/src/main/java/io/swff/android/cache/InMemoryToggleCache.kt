@@ -1,7 +1,7 @@
 package io.swff.android.cache
 
-import io.swff.android.data.Toggle
 import io.swff.android.data.SwffState
+import io.swff.android.data.Toggle
 
 class InMemoryToggleCache : ToggleCache {
     @Volatile

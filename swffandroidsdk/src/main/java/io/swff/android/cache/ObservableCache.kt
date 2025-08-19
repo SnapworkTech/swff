@@ -1,8 +1,8 @@
 package io.swff.android.cache
 
-import android.util.Log
-import io.swff.android.data.Toggle
 import io.swff.android.data.SwffState
+import io.swff.android.data.Toggle
+import io.swff.android.logger.Logger
 import io.swff.android.swffScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -13,7 +13,10 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class ObservableCache(private val cache: ToggleCache, private val coroutineScope: CoroutineScope = swffScope) : ObservableToggleCache {
+class ObservableCache(
+    private val cache: ToggleCache,
+    private val coroutineScope: CoroutineScope = swffScope
+) : ObservableToggleCache {
     companion object {
         private const val TAG = "ObservableCache"
     }
@@ -22,6 +25,7 @@ class ObservableCache(private val cache: ToggleCache, private val coroutineScope
         replay = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
+
     override fun read(): Map<String, Toggle> {
         return cache.read()
     }
@@ -32,19 +36,25 @@ class ObservableCache(private val cache: ToggleCache, private val coroutineScope
 
     override fun write(state: SwffState) {
         cache.write(state)
-        Log.d(TAG, "Done writing cache with ${newStateEventFlow.subscriptionCount.value} subscribers")
+        Logger.d(
+            TAG,
+            "Done writing cache with ${newStateEventFlow.subscriptionCount.value} subscribers"
+        )
         coroutineScope.launch {
-            Log.d(TAG, "Emitting new state with ${state.toggles.size} toggles")
+            Logger.d(TAG, "Emitting new state with ${state.toggles.size} toggles")
             newStateEventFlow.emit(state)
         }
     }
 
     override fun subscribeTo(featuresReceived: Flow<SwffState>) {
-        Log.d(TAG, "Subscribing to observable cache")
+        Logger.d(TAG, "Subscribing to observable cache")
         coroutineScope.launch {
             featuresReceived.collect { state ->
                 withContext(Dispatchers.IO) {
-                    Log.d(TAG, "Storing new state with ${state.toggles.size} toggles for $state.context")
+                    Logger.d(
+                        TAG,
+                        "Storing new state with ${state.toggles.size} toggles for $state.context"
+                    )
                     write(state)
                 }
             }

@@ -8,7 +8,8 @@ package io.swff.android.polling
 data class FetchResponse(
     val status: Status,
     val config: ProxyResponse? = null,
-    val error: Exception? = null) {
+    val error: Exception? = null
+) {
     fun isSuccess() = status.isSuccess()
     fun isNotModified() = status.isNotModified()
     fun isFailed() = status.isFailed()

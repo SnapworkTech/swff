@@ -1,5 +1,5 @@
 package io.swff.android.events
 
-interface SwffReadyListener: SwffListener {
+interface SwffReadyListener : SwffListener {
     fun onReady()
 }

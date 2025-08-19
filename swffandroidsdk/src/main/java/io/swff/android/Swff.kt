@@ -7,7 +7,7 @@ import java.io.Closeable
 
 val disabledVariant = Variant("disabled")
 
-interface Swff: Closeable {
+interface Swff : Closeable {
     fun isEnabled(toggleName: String, defaultValue: Boolean = false): Boolean
 
     fun getVariant(toggleName: String, defaultValue: Variant = disabledVariant): Variant

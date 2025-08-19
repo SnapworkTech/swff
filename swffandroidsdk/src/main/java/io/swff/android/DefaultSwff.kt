@@ -1,10 +1,10 @@
 package io.swff.android
 
 import android.content.Context
-import android.util.Log
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import io.swff.android.DefaultSwff.Companion.TAG
 import io.swff.android.backup.LocalBackup
 import io.swff.android.cache.CacheDirectoryProvider
 import io.swff.android.cache.InMemoryToggleCache
@@ -13,9 +13,9 @@ import io.swff.android.cache.ObservableToggleCache
 import io.swff.android.cache.ToggleCache
 import io.swff.android.data.ImpressionEvent
 import io.swff.android.data.Parser
-import io.swff.android.data.Toggle
 import io.swff.android.data.SwffContext
 import io.swff.android.data.SwffState
+import io.swff.android.data.Toggle
 import io.swff.android.data.Variant
 import io.swff.android.events.SwffFetcherHeartbeatListener
 import io.swff.android.events.SwffImpressionEventListener
@@ -24,6 +24,7 @@ import io.swff.android.events.SwffReadyListener
 import io.swff.android.events.SwffStateListener
 import io.swff.android.http.ClientBuilder
 import io.swff.android.http.NetworkStatusHelper
+import io.swff.android.logger.Logger
 import io.swff.android.metrics.MetricsHandler
 import io.swff.android.metrics.MetricsReporter
 import io.swff.android.metrics.MetricsSender
@@ -53,7 +54,7 @@ import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
 
 val swffExceptionHandler = CoroutineExceptionHandler { _, exception ->
-    Log.e("SwffHandler", "Caught unhandled exception: ${exception.message}", exception)
+    Logger.e(TAG, "Caught unhandled exception: ${exception.message}", exception)
 }
 
 private val job = SupervisorJob()
@@ -69,7 +70,7 @@ class DefaultSwff(
     private val coroutineScope: CoroutineScope = swffScope
 ) : Swff {
     companion object {
-        private const val TAG = "Swff"
+        const val TAG = "DefaultSwff"
         internal const val BACKUP_DIR_NAME = "swff_backup"
     }
 
@@ -97,10 +98,10 @@ class DefaultSwff(
                 )
             else NoOpMetrics()
         fetcher = SwffFetcher(
-                swffConfig,
-                httpClientBuilder.build("poller", swffConfig.pollingStrategy),
-                swffContextState.asStateFlow()
-            )
+            swffConfig,
+            httpClientBuilder.build("poller", swffConfig.pollingStrategy),
+            swffContextState.asStateFlow()
+        )
         taskManager = LifecycleAwareTaskManager(
             dataJobs = buildDataJobs(metrics, fetcher),
             networkAvailable = networkStatusHelper.isAvailable(),
@@ -119,7 +120,7 @@ class DefaultSwff(
         bootstrap: List<Toggle> = emptyList()
     ) {
         if (!started.compareAndSet(false, true)) {
-            Log.w(TAG, "Swff already started, ignoring start call")
+            Logger.w(TAG, "Swff already started, ignoring start call")
             return
         }
         eventListeners.forEach { addSwffEventListener(it) }
@@ -133,14 +134,14 @@ class DefaultSwff(
         cache.subscribeTo(fetcher.getFeaturesReceivedFlow())
         lifecycle.addObserver(taskManager)
         if (bootstrapFile != null && bootstrapFile.exists()) {
-            Log.i(TAG, "Using provided bootstrap file")
+            Logger.i(TAG, "Using provided bootstrap file")
             Parser.proxyResponseAdapter.fromJson(bootstrapFile.readText())?.let { state ->
                 val toggles = state.toggles.groupBy { it.name }
                     .mapValues { (_, v) -> v.first() }
                 cache.write(SwffState(swffContextState.value, toggles))
             }
         } else if (bootstrap.isNotEmpty()) {
-            Log.i(TAG, "Using provided bootstrap toggles")
+            Logger.i(TAG, "Using provided bootstrap toggles")
             cache.write(SwffState(swffContextState.value, bootstrap.associateBy { it.name }))
         }
     }
@@ -169,17 +170,18 @@ class DefaultSwff(
     private fun initializeLocalBackup() {
         coroutineScope.launch {
             withContext(Dispatchers.IO) {
-                val backupDir = CacheDirectoryProvider(swffConfig.localStorageConfig, androidContext)
-                    .getCacheDirectory(BACKUP_DIR_NAME)
+                val backupDir =
+                    CacheDirectoryProvider(swffConfig.localStorageConfig, androidContext)
+                        .getCacheDirectory(BACKUP_DIR_NAME)
                 val localBackup = LocalBackup(backupDir)
                 swffContextState.asStateFlow().takeWhile { !ready.get() }.collect { ctx ->
-                    Log.d(TAG, "Loading state from backup for $ctx")
+                    Logger.d(TAG, "Loading state from backup for $ctx")
                     localBackup.loadFromDisc(swffContextState.value)?.let { state ->
                         if (!ready.get()) {
-                            Log.i(TAG, "Loaded state from backup for $ctx")
+                            Logger.i(TAG, "Loaded state from backup for $ctx")
                             cache.write(state)
                         } else {
-                            Log.d(TAG, "Ignoring backup, Swff is already ready")
+                            Logger.d(TAG, "Ignoring backup, Swff is already ready")
                         }
                         // subscribe to state changes after loading from backup
                         localBackup.subscribeTo(cache.getUpdatesFlow())
@@ -286,13 +288,13 @@ class DefaultSwff(
     override fun addSwffEventListener(listener: SwffListener) {
 
         if (listener is SwffReadyListener) coroutineScope.launch {
-            cache.getUpdatesFlow().first{
+            cache.getUpdatesFlow().first {
                 true
             }
             if (ready.compareAndSet(false, true)) {
-                Log.d(TAG, "Swff state changed to ready")
+                Logger.d(TAG, "Swff state changed to ready")
             }
-            Log.d(TAG, "Notifying SwffReadyListener")
+            Logger.d(TAG, "Notifying SwffReadyListener")
             listener.onReady()
         }
 
@@ -329,9 +331,9 @@ class DefaultSwff(
 
 private fun getLifecycle(androidContext: Context) =
     if (androidContext is LifecycleOwner) {
-        Log.d("Swff", "Using lifecycle from Android context")
+        Logger.d(TAG, "Using lifecycle from Android context")
         androidContext.lifecycle
     } else {
-        Log.d("Swff", "Using lifecycle from ProcessLifecycleOwner")
+        Logger.d(TAG, "Using lifecycle from ProcessLifecycleOwner")
         ProcessLifecycleOwner.get().lifecycle
     }

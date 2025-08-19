@@ -1,6 +1,6 @@
 package io.swff.android.data
 
-data class Payload (val type: String, val value: String) {
+data class Payload(val type: String, val value: String) {
 
     fun getValueAsString() = value
     fun getValueAsInt() = value.toInt()

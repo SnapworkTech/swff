@@ -1,11 +1,12 @@
 package io.swff.android.backup
 
-import android.util.Log
+
 import com.squareup.moshi.JsonAdapter
 import io.swff.android.data.Parser.moshi
 import io.swff.android.data.Toggle
 import io.swff.android.data.SwffContext
 import io.swff.android.data.SwffState
+import io.swff.android.logger.Logger
 import io.swff.android.swffScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -39,7 +40,7 @@ class LocalBackup(
                         lastContext = it.context
                         writeToDisc(it)
                     } else {
-                        Log.d(TAG, "Context unchanged, not writing to disc")
+                        Logger.d(TAG,"Context unchanged, not writing to disc")
                     }
                 }
             }
@@ -58,9 +59,9 @@ class LocalBackup(
                     )
                 ).toByteArray(Charsets.UTF_8)
             )
-            Log.d(TAG, "Written state to ${contextBackup.absolutePath}")
+            Logger.d(TAG,"Written state to ${contextBackup.absolutePath}")
         } catch (e: Exception) {
-            Log.i(TAG, "Error writing to disc", e)
+            Logger.i(TAG,"Error writing to disc", e)
         }
     }
 
@@ -71,15 +72,15 @@ class LocalBackup(
                 val backupState =
                     backupAdapter.fromJson(stateBackup.readText(Charsets.UTF_8)) ?: return null
                 if (backupState.contextId != id(context)) {
-                    Log.i(TAG, "Context id mismatch, ignoring backup for context id ${backupState.contextId}")
+                    Logger.i(TAG,"Context id mismatch, ignoring backup for context id ${backupState.contextId}")
                     return null
                 }
                 return SwffState(context, backupState.toggles)
             } else {
-                Log.d(TAG, "No backup found at ${stateBackup.absolutePath}")
+                Logger.d(TAG,"No backup found at ${stateBackup.absolutePath}")
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Error loading from disc ${stateBackup.absolutePath}", e)
+            Logger.w(TAG,"Error loading from disc ${stateBackup.absolutePath}", e)
         }
         return null
     }

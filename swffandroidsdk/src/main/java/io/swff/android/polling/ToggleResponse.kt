@@ -10,5 +10,6 @@ import io.swff.android.data.Toggle
 data class ToggleResponse(
     val status: Status,
     val toggles: Map<String, Toggle> = emptyMap(),
-    val error: Exception? = null) {
+    val error: Exception? = null
+) {
 }

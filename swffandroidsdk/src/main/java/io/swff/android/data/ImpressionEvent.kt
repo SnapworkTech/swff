@@ -7,5 +7,5 @@ data class ImpressionEvent(
     val enabled: Boolean,
     val context: SwffContext,
     val variant: String? = null,
-    val eventId: String =  UUID.randomUUID().toString(),
+    val eventId: String = UUID.randomUUID().toString(),
 )

@@ -18,8 +18,8 @@ class TestApplication: Application() {
         val instance = DefaultSwff(
             androidContext = this,
             swffConfig = SwffConfig.newBuilder(appName = "test-android-app")
-                .proxyUrl("https://eu.app.unleash-hosted.com/demo/api/frontend")
-                .clientKey("default:development.5d6b7aaeb6a9165f28e91290d13ba0ed39f56f6d9e6952c642fed7cc")
+                .proxyUrl("")
+                .clientKey("")
                 .pollingStrategy.interval(3000) // 3 secs is just for testing purposes, not recommended for production
                 .metricsStrategy.interval(3000) // 3 secs is just for testing purposes, not recommended for production
                 .build()
